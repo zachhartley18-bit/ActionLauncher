@@ -3,7 +3,6 @@ import PhotosUI
 
 struct SetupView: View {
     @ObservedObject var model: LauncherModel
-    @AppStorage("useShortcutHome") private var useShortcutHome = false
     @State private var editing: LaunchItem?
 
     var body: some View {
@@ -26,10 +25,7 @@ struct SetupView: View {
                     }
                 }
                 Section {
-                    Toggle("Go home using a shortcut", isOn: $useShortcutHome)
-                    Button("Preview launcher") { model.present(nil) }
-                } footer: {
-                    Text("The shortcut must be named Go Home and contain Go to Home Screen.")
+                    Button("Show launcher") { model.present(nil) }
                 }
             }
             .navigationTitle("Launcher")
