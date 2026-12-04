@@ -13,7 +13,7 @@ struct LaunchItem: Codable, Identifiable, Equatable {
 final class LauncherModel: ObservableObject {
     static let shared = LauncherModel()
 
-    @Published var showingLauncher = false
+    @Published var showingLauncher = true
     @Published var background: UIImage?
     @Published var items: [LaunchItem] { didSet { save() } }
 
@@ -44,8 +44,12 @@ final class LauncherModel: ObservableObject {
     }
 
     func reset() {
-        showingLauncher = false
+        showingLauncher = true
         background = nil
+    }
+
+    func showSetup() {
+        showingLauncher = false
     }
 
     func open(_ item: LaunchItem) {
@@ -54,12 +58,11 @@ final class LauncherModel: ObservableObject {
     }
 
     func goHome() {
-        if UserDefaults.standard.bool(forKey: "useShortcutHome"),
-           let url = URL(string: "shortcuts://run-shortcut?name=Go%20Home") {
-            UIApplication.shared.open(url)
-        } else {
-            // Private selector: fine for sideloading, not for the App Store.
-            UIApplication.shared.perform(NSSelectorFromString("suspend"))
+        // Both are fine for sideloading, not for the App Store.
+        // Animate to the home screen, then terminate.
+        UIApplication.shared.perform(NSSelectorFromString("suspend"))
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            exit(0)
         }
     }
 }
