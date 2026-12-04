@@ -28,6 +28,8 @@ struct LauncherView: View {
             backdrop
                 .contentShape(Rectangle())
                 .onTapGesture { model.goHome() }
+                .onLongPressGesture { model.showSetup() }
+                .accessibilityAction(named: "Edit apps") { model.showSetup() }
                 .accessibilityLabel("Close launcher")
                 .accessibilityAddTraits(.isButton)
 
