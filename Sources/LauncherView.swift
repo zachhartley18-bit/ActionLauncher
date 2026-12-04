@@ -2,7 +2,7 @@ import SwiftUI
 
 private let rowHeight: CGFloat = 44
 private let letterHeight: CGFloat = 26
-private let maxRows = 10
+private let maxRows = 16
 private let panel = Color(red: 0.11, green: 0.11, blue: 0.12).opacity(0.96)
 private let highlight = Color(red: 0.29, green: 0.30, blue: 0.32)
 
@@ -17,13 +17,10 @@ struct LauncherView: View {
         return model.sorted.map(\.letter).filter { seen.insert($0).inserted }
     }
 
-    private var current: String { letter.isEmpty ? (letters.first ?? "") : letter }
+    private var current: String { letters.contains(letter) ? letter : (letters.first ?? "") }
 
     private var visible: [LaunchItem] {
-        let all = model.sorted
-        let first = all.firstIndex { $0.letter == current } ?? 0
-        let start = max(0, min(first, all.count - maxRows))
-        return Array(all.dropFirst(start).prefix(maxRows))
+        Array(model.sorted.filter { $0.letter == current }.prefix(maxRows))
     }
 
     var body: some View {
