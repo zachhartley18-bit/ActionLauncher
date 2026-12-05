@@ -14,6 +14,7 @@ final class LauncherModel: ObservableObject {
     static let shared = LauncherModel()
 
     @Published var showingLauncher = true
+    @Published var session = 0
     @Published var background: UIImage?
     @Published var items: [LaunchItem] { didSet { save() } }
 
@@ -22,12 +23,20 @@ final class LauncherModel: ObservableObject {
            let saved = try? JSONDecoder().decode([LaunchItem].self, from: data) {
             items = saved
         } else {
-            items = [
-                LaunchItem(name: "Maps", link: "maps://"),
-                LaunchItem(name: "Music", link: "music://"),
-                LaunchItem(name: "Shortcuts", link: "shortcuts://")
-            ]
+            items = []
         }
+        addSeedApps()
+    }
+
+    // Runs once. Keeps existing entries and adds the missing ones.
+    private func addSeedApps() {
+        guard !UserDefaults.standard.bool(forKey: "seeded") else { return }
+        let existing = Set(items.map { $0.name.lowercased() })
+        items += seedApps
+            .filter { !existing.contains($0.0.lowercased()) }
+            .map { LaunchItem(name: $0.0, link: $0.1) }
+        save()
+        UserDefaults.standard.set(true, forKey: "seeded")
     }
 
     private func save() {
@@ -41,11 +50,13 @@ final class LauncherModel: ObservableObject {
     func present(_ image: UIImage?) {
         background = image
         showingLauncher = true
+        session += 1
     }
 
     func reset() {
         showingLauncher = true
         background = nil
+        session += 1
     }
 
     func showSetup() {
@@ -54,7 +65,15 @@ final class LauncherModel: ObservableObject {
 
     func open(_ item: LaunchItem) {
         guard let url = URL(string: item.link) else { return }
-        UIApplication.shared.open(url)
+        // If the link fails, try a shortcut named "Open <app name>".
+        let name = "Open \(item.name)"
+            .addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
+        UIApplication.shared.open(url, options: [:]) { opened in
+            if !opened,
+               let fallback = URL(string: "shortcuts://run-shortcut?name=\(name)") {
+                UIApplication.shared.open(fallback)
+            }
+        }
     }
 
     func goHome() {
