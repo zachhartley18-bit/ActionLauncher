@@ -63,17 +63,16 @@ final class LauncherModel: ObservableObject {
         showingLauncher = false
     }
 
+    // Must match the shortcut's name exactly.
+    static let shortcutName = "Open App by Name"
+
+    // Copies the app's name, then runs the shortcut that opens the clipboard.
     func open(_ item: LaunchItem) {
-        guard let url = URL(string: item.link) else { return }
-        // If the link fails, try a shortcut named "Open <app name>".
-        let name = "Open \(item.name)"
+        UIPasteboard.general.string = item.name
+        let name = Self.shortcutName
             .addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
-        UIApplication.shared.open(url, options: [:]) { opened in
-            if !opened,
-               let fallback = URL(string: "shortcuts://run-shortcut?name=\(name)") {
-                UIApplication.shared.open(fallback)
-            }
-        }
+        guard let url = URL(string: "shortcuts://run-shortcut?name=\(name)") else { return }
+        UIApplication.shared.open(url)
     }
 
     func goHome() {
