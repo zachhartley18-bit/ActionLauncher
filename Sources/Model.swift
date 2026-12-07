@@ -54,6 +54,7 @@ final class LauncherModel: ObservableObject {
     }
 
     func reset() {
+        finish("")
         showingLauncher = true
         background = nil
         session += 1
@@ -66,8 +67,32 @@ final class LauncherModel: ObservableObject {
     // Must match the shortcut's name exactly.
     static let shortcutName = "Open App by Name"
 
-    // Copies the app's name, then runs the shortcut that opens the clipboard.
+    private var pending: CheckedContinuation<String, Never>?
+
+    // Used by the Open Launcher intent. Waits until an app is picked
+    // (returns its name) or the launcher is dismissed (returns "").
+    func waitForChoice() async -> String {
+        finish("")
+        return await withCheckedContinuation { continuation in
+            self.pending = continuation
+        }
+    }
+
+    // Hands the answer to the waiting shortcut. False if none was waiting.
+    @discardableResult
+    func finish(_ name: String) -> Bool {
+        guard let waiting = pending else { return false }
+        pending = nil
+        waiting.resume(returning: name)
+        return true
+    }
+
     func open(_ item: LaunchItem) {
+        // The shortcut opens the app after it receives the name.
+        if finish(item.name) { return }
+
+        // Launched by hand, with no shortcut waiting. The clipboard holds only
+        // the app's name, e.g. "Instagram", and the shortcut opens it.
         UIPasteboard.general.string = item.name
         let name = Self.shortcutName
             .addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
@@ -76,10 +101,11 @@ final class LauncherModel: ObservableObject {
     }
 
     func goHome() {
+        let wasWaiting = finish("")
         // Both are fine for sideloading, not for the App Store.
         // Animate to the home screen, then terminate.
         UIApplication.shared.perform(NSSelectorFromString("suspend"))
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + (wasWaiting ? 1.0 : 0.5)) {
             exit(0)
         }
     }
