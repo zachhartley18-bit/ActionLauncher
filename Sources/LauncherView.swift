@@ -102,11 +102,6 @@ struct LauncherView: View {
         return VStack(spacing: 0) {
             ForEach(Array(all.enumerated()), id: \.element.id) { index, item in
                 row(item, height: height, active: selected == index)
-                    .overlay(alignment: .bottom) {
-                        if index < all.count - 1 {
-                            Rectangle().fill(Color.black.opacity(0.9)).frame(height: 4)
-                        }
-                    }
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isButton)
                     .accessibilityAction { model.open(item) }
