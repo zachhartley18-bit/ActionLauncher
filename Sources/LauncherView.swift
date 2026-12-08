@@ -1,134 +1,144 @@
 import SwiftUI
 
-private let rowHeight: CGFloat = 44
-private let letterHeight: CGFloat = 26
-private let maxRows = 16
-private let panel = Color(red: 0.11, green: 0.11, blue: 0.12).opacity(0.96)
-private let highlight = Color(red: 0.29, green: 0.30, blue: 0.32)
+private let highlight = Color.white.opacity(0.22)
+private let alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".map { String($0) }
 
 struct LauncherView: View {
     @ObservedObject var model: LauncherModel
     @State private var letter = ""
     @State private var selected: Int?
-    private let haptic = UISelectionFeedbackGenerator()
 
-    private var letters: [String] {
+    // Keys and defaults match Settings.bundle/Root.plist.
+    @AppStorage("barHeight") private var barHeight = 520.0
+    @AppStorage("barWidth") private var barWidth = 46.0
+    @AppStorage("tint") private var tint = 0.85
+    @AppStorage("blur") private var blur = 18.0
+    @AppStorage("allLetters") private var allLetters = true
+    @AppStorage("leftSide") private var leftSide = false
+    @AppStorage("haptics") private var haptics = true
+
+    private var panel: Color { Color.black.opacity(tint) }
+
+    private var keys: [String] {
         var seen = Set<String>()
-        return model.sorted.map(\.letter).filter { seen.insert($0).inserted }
+        let used = model.sorted.map(\.letter).filter { seen.insert($0).inserted }
+        guard allLetters else { return used }
+        return used.filter { !alphabet.contains($0) } + alphabet
     }
 
-    private var current: String { letters.contains(letter) ? letter : (letters.first ?? "") }
+    // Starts on the first letter that has an app.
+    private var current: String {
+        keys.contains(letter) ? letter : (model.sorted.first?.letter ?? "")
+    }
 
-    private var visible: [LaunchItem] {
-        Array(model.sorted.filter { $0.letter == current }.prefix(maxRows))
+    private var apps: [LaunchItem] {
+        model.sorted.filter { $0.letter == current }
     }
 
     var body: some View {
-        ZStack(alignment: .bottomTrailing) {
-            backdrop
-                .contentShape(Rectangle())
-                .onTapGesture { model.goHome() }
-                .onLongPressGesture { model.showSetup() }
-                .accessibilityAction(named: "Edit apps") { model.showSetup() }
-                .accessibilityLabel("Close launcher")
-                .accessibilityAddTraits(.isButton)
+        GeometryReader { geo in
+            ZStack(alignment: leftSide ? .bottomLeading : .bottomTrailing) {
+                backdrop(size: geo.size)
+                    .contentShape(Rectangle())
+                    .onTapGesture { model.cancel() }
+                    .onLongPressGesture { model.showSetup() }
+                    .accessibilityLabel("Close launcher")
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction(named: "Edit apps") { model.showSetup() }
 
-            list.padding(.trailing, 90).padding(.bottom, 126)
-            rail.padding(.trailing, 22).padding(.bottom, 126)
+                if !apps.isEmpty {
+                    list
+                        .padding(leftSide ? .leading : .trailing, barWidth + 44)
+                        .padding(.bottom, 126)
+                }
+                bar
+                    .padding(leftSide ? .leading : .trailing, 22)
+                    .padding(.bottom, 126)
+            }
         }
         .ignoresSafeArea()
         .statusBarHidden()
         .preferredColorScheme(.dark)
     }
 
-    private var backdrop: some View {
-        GeometryReader { geo in
-            ZStack {
-                Color.black
-                if let image = model.background {
-                    Image(uiImage: image)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: geo.size.width, height: geo.size.height)
-                        .blur(radius: 18, opaque: true)
-                        .clipped()
-                }
-                Color.black.opacity(0.25)
+    private func backdrop(size: CGSize) -> some View {
+        ZStack {
+            Color.black
+            if let image = model.background {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: size.width, height: size.height)
+                    .blur(radius: blur, opaque: true)
+                    .clipped()
             }
+            Color.black.opacity(0.25)
         }
     }
 
     private var list: some View {
-        let rows = visible
+        let all = apps
+        // Rows shrink instead of running off the screen.
+        let height = min(44, 700 / CGFloat(max(all.count, 1)))
         return VStack(spacing: 0) {
-            ForEach(Array(rows.enumerated()), id: \.element.id) { index, item in
-                row(item, active: selected == index)
+            ForEach(Array(all.enumerated()), id: \.element.id) { index, item in
+                row(item, height: height, active: selected == index)
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isButton)
                     .accessibilityAction { model.open(item) }
             }
         }
+        .frame(width: 268)
         .contentShape(Rectangle())
         .gesture(
             DragGesture(minimumDistance: 0)
                 .onChanged { value in
-                    let index = rowIndex(value.location, count: rows.count)
+                    let index = rowIndex(value.location, height: height, count: all.count)
                     if index != selected {
                         selected = index
-                        if index != nil { haptic.selectionChanged() }
+                        if index != nil { tick() }
                     }
                 }
                 .onEnded { value in
-                    if let index = rowIndex(value.location, count: rows.count) {
-                        model.open(rows[index])
+                    if let index = rowIndex(value.location, height: height, count: all.count) {
+                        model.open(all[index])
                     }
                     selected = nil
                 }
         )
         .padding(.horizontal, 4)
         .padding(.vertical, 6)
-        .frame(width: 276)
         .background(panel, in: RoundedRectangle(cornerRadius: 8))
     }
 
-    private func rowIndex(_ point: CGPoint, count: Int) -> Int? {
+    private func rowIndex(_ point: CGPoint, height: CGFloat, count: Int) -> Int? {
         guard point.x >= 0, point.x <= 268, point.y >= 0 else { return nil }
-        let index = Int(point.y / rowHeight)
+        let index = Int(point.y / height)
         return index < count ? index : nil
     }
 
-    private func row(_ item: LaunchItem, active: Bool) -> some View {
-        HStack(spacing: 14) {
-            Group {
-                if let data = item.icon, let image = UIImage(data: data) {
-                    Image(uiImage: image).resizable().scaledToFill()
-                } else {
-                    Text(item.letter).frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(Color.gray.opacity(0.5))
-                }
-            }
-            .frame(width: 34, height: 34)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
-
-            Text(item.name).font(.system(size: 22)).lineLimit(1)
+    private func row(_ item: LaunchItem, height: CGFloat, active: Bool) -> some View {
+        HStack {
+            Text(item.name).font(.system(size: height / 2)).lineLimit(1)
             Spacer(minLength: 0)
         }
         .foregroundStyle(.white)
-        .padding(.horizontal, 12)
-        .frame(height: rowHeight)
+        .padding(.horizontal, 16)
+        .frame(height: height)
         .background(active ? highlight : .clear, in: RoundedRectangle(cornerRadius: 5))
     }
 
-    private var rail: some View {
-        let all = letters
-        // Shrinks rows if there are many different first characters.
-        let height = min(letterHeight, 700 / CGFloat(max(all.count, 1)))
+    private var bar: some View {
+        let all = keys
+        // The chosen bar height is shared between the letters.
+        let height = CGFloat(barHeight) / CGFloat(max(all.count, 1))
+        let fontSize = max(8, min(20, height - 3, CGFloat(barWidth) - 12))
         return VStack(spacing: 0) {
             ForEach(all, id: \.self) { value in
                 Text(value)
-                    .font(.system(size: min(20, height - 4)))
+                    .font(.system(size: fontSize))
                     .foregroundStyle(.white)
-                    .frame(width: 46, height: height)
+                    .frame(width: barWidth, height: height)
                     .background(value == current ? highlight : .clear)
                     .accessibilityAddTraits(.isButton)
                     .accessibilityAction { letter = value }
@@ -141,11 +151,16 @@ struct LauncherView: View {
                 let index = max(0, min(all.count - 1, Int(value.location.y / height)))
                 if all[index] != current {
                     letter = all[index]
-                    haptic.selectionChanged()
+                    selected = nil
+                    tick()
                 }
             }
         )
         .padding(.vertical, 6)
         .background(panel, in: RoundedRectangle(cornerRadius: 8))
+    }
+
+    private func tick() {
+        if haptics { UISelectionFeedbackGenerator().selectionChanged() }
     }
 }
