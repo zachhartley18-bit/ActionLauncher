@@ -98,14 +98,13 @@ struct LauncherView: View {
         // Panel is only as wide as the longest name in this letter.
         let font = UIFont.systemFont(ofSize: height / 2)
         let widest = all.map { ($0.name as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
-        let width = min(ceil(widest) + 40, 340)
+        let width = min(ceil(widest) + 20, 340)
         return VStack(spacing: 0) {
             ForEach(Array(all.enumerated()), id: \.element.id) { index, item in
                 row(item, height: height, active: selected == index)
                     .overlay(alignment: .bottom) {
                         if index < all.count - 1 {
-                            Rectangle().fill(Color.white.opacity(0.14)).frame(height: 0.5)
-                                .padding(.horizontal, 14)
+                            Rectangle().fill(Color.black.opacity(0.9)).frame(height: 1.5)
                         }
                     }
                     .accessibilityElement(children: .combine)
@@ -131,8 +130,7 @@ struct LauncherView: View {
                     selected = nil
                 }
         )
-        .padding(.horizontal, 4)
-        .padding(.vertical, 6)
+        .padding(3)
         .background(panel, in: RoundedRectangle(cornerRadius: 8))
         .overlay(edge())
         .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
@@ -150,7 +148,7 @@ struct LauncherView: View {
             Spacer(minLength: 0)
         }
         .foregroundStyle(.white)
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 8)
         .frame(height: height)
         .background(active ? highlight : .clear, in: RoundedRectangle(cornerRadius: 5))
     }
