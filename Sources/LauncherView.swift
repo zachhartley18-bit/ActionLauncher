@@ -10,7 +10,7 @@ struct LauncherView: View {
 
     // Keys and defaults match Settings.bundle/Root.plist.
     @AppStorage("barHeight") private var barHeight = 520.0
-    @AppStorage("barWidth") private var barWidth = 46.0
+    @AppStorage("barWidth") private var barWidth = 28.0
     @AppStorage("tint") private var tint = 0.75
     @AppStorage("blur") private var blur = 18.0
     @AppStorage("allLetters") private var allLetters = true
@@ -104,7 +104,7 @@ struct LauncherView: View {
                 row(item, height: height, active: selected == index)
                     .overlay(alignment: .bottom) {
                         if index < all.count - 1 {
-                            Rectangle().fill(Color.black.opacity(0.9)).frame(height: 1.5)
+                            Rectangle().fill(Color.black.opacity(0.9)).frame(height: 4)
                         }
                     }
                     .accessibilityElement(children: .combine)
@@ -130,7 +130,7 @@ struct LauncherView: View {
                     selected = nil
                 }
         )
-        .padding(3)
+        .padding(9)
         .background(panel, in: RoundedRectangle(cornerRadius: 8))
         .overlay(edge())
         .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
@@ -164,7 +164,12 @@ struct LauncherView: View {
                     .font(.system(size: fontSize))
                     .foregroundStyle(.white)
                     .frame(width: barWidth, height: height)
-                    .background(value == current ? highlight : .clear)
+                    .background {
+                        if value == current {
+                            RoundedRectangle(cornerRadius: 5).fill(highlight)
+                                .padding(.horizontal, 3)
+                        }
+                    }
                     .accessibilityAddTraits(.isButton)
                     .accessibilityAction { letter = value }
             }
