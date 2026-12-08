@@ -28,15 +28,14 @@ final class LauncherModel: ObservableObject {
         addSeedApps()
     }
 
-    // Runs once. Keeps existing entries and adds the missing ones.
+    // Bump this when the app list in Seed.swift changes.
+    private static let seedVersion = 3
+
+    // Replaces the list once per seedVersion, so the launcher matches the phone.
     private func addSeedApps() {
-        guard !UserDefaults.standard.bool(forKey: "seeded") else { return }
-        let existing = Set(items.map { $0.name.lowercased() })
-        items += seedApps
-            .filter { !existing.contains($0.0.lowercased()) }
-            .map { LaunchItem(name: $0.0, link: $0.1) }
-        save()
-        UserDefaults.standard.set(true, forKey: "seeded")
+        guard UserDefaults.standard.integer(forKey: "seedVersion") < Self.seedVersion else { return }
+        items = seedApps.map { LaunchItem(name: $0, link: "") }
+        UserDefaults.standard.set(Self.seedVersion, forKey: "seedVersion")
     }
 
     private func save() {
