@@ -13,13 +13,10 @@ struct OpenLauncherIntent: AppIntent {
         Summary("Open Launcher over \(\.$screenshot)")
     }
 
-    // Shows the launcher, then waits. Returns the picked app's name,
-    // or an empty string if the launcher was dismissed.
     @MainActor
-    func perform() async throws -> some IntentResult & ReturnsValue<String> {
-        let model = LauncherModel.shared
-        model.present(UIImage(data: screenshot.data))
-        let name = await model.waitForChoice()
-        return .result(value: name)
+    func perform() async throws -> some IntentResult {
+        let image = UIImage(data: screenshot.data)
+        LauncherModel.shared.present(image)
+        return .result()
     }
 }
