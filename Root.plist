@@ -30,13 +30,13 @@
 		</dict>
 		<dict>
 			<key>DefaultValue</key>
-			<real>46.0</real>
+			<real>28.0</real>
 			<key>Key</key>
 			<string>barWidth</string>
 			<key>MaximumValue</key>
 			<real>70.0</real>
 			<key>MinimumValue</key>
-			<real>32.0</real>
+			<real>20.0</real>
 			<key>Type</key>
 			<string>PSSliderSpecifier</string>
 		</dict>
