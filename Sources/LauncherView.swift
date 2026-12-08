@@ -11,13 +11,22 @@ struct LauncherView: View {
     // Keys and defaults match Settings.bundle/Root.plist.
     @AppStorage("barHeight") private var barHeight = 520.0
     @AppStorage("barWidth") private var barWidth = 46.0
-    @AppStorage("tint") private var tint = 0.85
+    @AppStorage("tint") private var tint = 0.75
     @AppStorage("blur") private var blur = 18.0
     @AppStorage("allLetters") private var allLetters = true
     @AppStorage("leftSide") private var leftSide = false
     @AppStorage("haptics") private var haptics = true
 
     private var panel: Color { Color.black.opacity(tint) }
+
+    // Thin dark edge plus a faint inner highlight for depth.
+    private func edge() -> some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 8).stroke(Color.black.opacity(0.9), lineWidth: 1.5)
+            RoundedRectangle(cornerRadius: 8).strokeBorder(Color.white.opacity(0.08), lineWidth: 0.5)
+        }
+        .allowsHitTesting(false)
+    }
 
     private var keys: [String] {
         var seen = Set<String>()
@@ -71,6 +80,12 @@ struct LauncherView: View {
                     .frame(width: size.width, height: size.height)
                     .blur(radius: blur, opaque: true)
                     .clipped()
+            } else {
+                // Stock background, used when no screenshot is passed in.
+                LinearGradient(
+                    colors: [Color(red: 0.10, green: 0.14, blue: 0.20),
+                             Color(red: 0.02, green: 0.03, blue: 0.05)],
+                    startPoint: .top, endPoint: .bottom)
             }
             Color.black.opacity(0.25)
         }
@@ -80,27 +95,37 @@ struct LauncherView: View {
         let all = apps
         // Rows shrink instead of running off the screen.
         let height = min(44, 700 / CGFloat(max(all.count, 1)))
+        // Panel is only as wide as the longest name in this letter.
+        let font = UIFont.systemFont(ofSize: height / 2)
+        let widest = all.map { ($0.name as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
+        let width = min(ceil(widest) + 40, 340)
         return VStack(spacing: 0) {
             ForEach(Array(all.enumerated()), id: \.element.id) { index, item in
                 row(item, height: height, active: selected == index)
+                    .overlay(alignment: .bottom) {
+                        if index < all.count - 1 {
+                            Rectangle().fill(Color.white.opacity(0.14)).frame(height: 0.5)
+                                .padding(.horizontal, 14)
+                        }
+                    }
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isButton)
                     .accessibilityAction { model.open(item) }
             }
         }
-        .frame(width: 268)
+        .frame(width: width)
         .contentShape(Rectangle())
         .gesture(
             DragGesture(minimumDistance: 0)
                 .onChanged { value in
-                    let index = rowIndex(value.location, height: height, count: all.count)
+                    let index = rowIndex(value.location, height: height, count: all.count, width: width)
                     if index != selected {
                         selected = index
                         if index != nil { tick() }
                     }
                 }
                 .onEnded { value in
-                    if let index = rowIndex(value.location, height: height, count: all.count) {
+                    if let index = rowIndex(value.location, height: height, count: all.count, width: width) {
                         model.open(all[index])
                     }
                     selected = nil
@@ -109,10 +134,12 @@ struct LauncherView: View {
         .padding(.horizontal, 4)
         .padding(.vertical, 6)
         .background(panel, in: RoundedRectangle(cornerRadius: 8))
+        .overlay(edge())
+        .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
     }
 
-    private func rowIndex(_ point: CGPoint, height: CGFloat, count: Int) -> Int? {
-        guard point.x >= 0, point.x <= 268, point.y >= 0 else { return nil }
+    private func rowIndex(_ point: CGPoint, height: CGFloat, count: Int, width: CGFloat) -> Int? {
+        guard point.x >= 0, point.x <= width, point.y >= 0 else { return nil }
         let index = Int(point.y / height)
         return index < count ? index : nil
     }
@@ -158,6 +185,8 @@ struct LauncherView: View {
         )
         .padding(.vertical, 6)
         .background(panel, in: RoundedRectangle(cornerRadius: 8))
+        .overlay(edge())
+        .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
     }
 
     private func tick() {
