@@ -1,5 +1,4 @@
 import SwiftUI
-import PhotosUI
 
 struct SetupView: View {
     @ObservedObject var model: LauncherModel
@@ -10,14 +9,7 @@ struct SetupView: View {
             List {
                 Section("Apps") {
                     ForEach(model.sorted) { item in
-                        Button {
-                            editing = item
-                        } label: {
-                            VStack(alignment: .leading) {
-                                Text(item.name)
-                                Text(item.link).font(.caption).foregroundStyle(.secondary)
-                            }
-                        }
+                        Button(item.name) { editing = item }
                     }
                     .onDelete { offsets in
                         let ids = offsets.map { model.sorted[$0].id }
@@ -26,6 +18,8 @@ struct SetupView: View {
                 }
                 Section {
                     Button("Show launcher") { model.present(nil) }
+                } footer: {
+                    Text("Names must match the apps exactly. Bar size and appearance are in Settings > Apps > Launcher.")
                 }
             }
             .navigationTitle("Launcher")
@@ -50,18 +44,13 @@ struct SetupView: View {
 struct EditView: View {
     @Environment(\.dismiss) private var dismiss
     @State var item: LaunchItem
-    @State private var photo: PhotosPickerItem?
     let onSave: (LaunchItem) -> Void
 
     var body: some View {
         NavigationStack {
             Form {
-                TextField("Name", text: $item.name)
-                TextField("URL scheme, such as maps://", text: $item.link)
-                    .textInputAutocapitalization(.never)
+                TextField("App name", text: $item.name)
                     .autocorrectionDisabled()
-                PhotosPicker(item.icon == nil ? "Choose icon" : "Change icon",
-                             selection: $photo, matching: .images)
             }
             .navigationTitle("App")
             .toolbar {
@@ -70,19 +59,10 @@ struct EditView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        if !item.name.isEmpty, URL(string: item.link) != nil {
+                        if !item.name.isEmpty {
                             onSave(item)
                             dismiss()
                         }
-                    }
-                }
-            }
-            .onChange(of: photo) { _, new in
-                Task {
-                    if let data = try? await new?.loadTransferable(type: Data.self),
-                       let small = UIImage(data: data)?
-                           .preparingThumbnail(of: CGSize(width: 102, height: 102)) {
-                        item.icon = small.pngData()
                     }
                 }
             }
