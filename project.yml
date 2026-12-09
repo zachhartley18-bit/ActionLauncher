@@ -14,6 +14,9 @@ targets:
         CFBundleDisplayName: Launcher
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        CFBundleURLTypes:
+          - CFBundleURLName: com.zh.actionlauncher
+            CFBundleURLSchemes: [actionlauncher]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.zh.actionlauncher
