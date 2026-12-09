@@ -15,8 +15,10 @@ struct ActionLauncherApp: App {
                 }
             }
             .onOpenURL { _ in model.present(nil) }   // actionlauncher://open
+            .task { SearchPill.ensureRunning() }
             .onChange(of: phase) { _, new in
                 if new == .background { model.reset() }
+                if new == .active { SearchPill.ensureRunning() }
             }
         }
     }
