@@ -7,11 +7,12 @@ targets:
   ActionLauncher:
     type: application
     platform: iOS
-    sources: [Sources]
+    sources: [Sources, Shared, Resources]
     info:
       path: Info.plist
       properties:
         CFBundleDisplayName: Launcher
+        NSSupportsLiveActivities: true
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         CFBundleURLTypes:
@@ -22,3 +23,20 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.zh.actionlauncher
         TARGETED_DEVICE_FAMILY: "1"
         SWIFT_VERSION: "5.0"
+    dependencies:
+      - target: LauncherWidget
+  LauncherWidget:
+    type: app-extension
+    platform: iOS
+    sources: [Widget, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.zh.actionlauncher.widget
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: Launcher
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension

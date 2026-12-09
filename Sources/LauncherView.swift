@@ -73,7 +73,7 @@ struct LauncherView: View {
     private func backdrop(size: CGSize) -> some View {
         ZStack {
             Color.black
-            if let image = model.background {
+            if let image = model.background ?? Wallpaper.image {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFill()
@@ -81,13 +81,14 @@ struct LauncherView: View {
                     .blur(radius: blur, opaque: true)
                     .clipped()
             } else {
-                // Stock background, used when no screenshot is passed in.
+                // Only used if the wallpaper file is missing from the app.
                 LinearGradient(
                     colors: [Color(red: 0.10, green: 0.14, blue: 0.20),
                              Color(red: 0.02, green: 0.03, blue: 0.05)],
                     startPoint: .top, endPoint: .bottom)
             }
-            Color.black.opacity(0.25)
+            // A light veil over the wallpaper; a bit darker over a passed-in screenshot.
+            Color.black.opacity(model.background == nil ? 0.06 : 0.25)
         }
     }
 
