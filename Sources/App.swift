@@ -14,6 +14,7 @@ struct ActionLauncherApp: App {
                     SetupView(model: model)
                 }
             }
+            .onOpenURL { _ in model.present(nil) }   // actionlauncher://open
             .onChange(of: phase) { _, new in
                 if new == .background { model.reset() }
             }
